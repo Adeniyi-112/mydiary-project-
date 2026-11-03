@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MYDIARY SOCIAL</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:#f3f5fa;color:#20263a;
+}
+header{
+ background:#252d48;color:white;padding:18px;
+ display:flex;justify-content:space-between;align-items:center;
+}
+header h2{margin:0}
+button{
+ border:0;padding:11px 15px;border-radius:9px;
+ cursor:pointer;font-weight:bold;background:#5865df;color:white;
+}
+button:hover{opacity:.85}
+input,textarea{
+ width:100%;padding:13px;margin:8px 0;
+ border:1px solid #ddd;border-radius:9px;font-size:15px;
+}
+textarea{min-height:110px;resize:vertical}
+.container{max-width:850px;margin:20px auto;padding:15px}
+.card{
+ background:white;padding:18px;border-radius:14px;
+ margin-bottom:15px;box-shadow:0 3px 12px #0000000b;
+}
+nav{
+ display:flex;gap:8px;overflow-x:auto;padding:12px;
+ background:white;
+}
+nav button{white-space:nowrap}
+.hidden{display:none!important}
+.muted{color:#777;font-size:13px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row button{margin:3px}
+.avatar{
+ width:45px;height:45px;border-radius:50%;object-fit:cover;
+ background:#ddd;
+}
+.entry{border-bottom:1px solid #eee;padding:12px 0}
+.entry:last-child{border:0}
+.message{
+ padding:10px 13px;border-radius:12px;
+ background:#edf0ff;margin:8px 0;max-width:85%;
+}
+.mine{background:#dcefe2;margin-left:auto}
+#messages{
+ height:300px;overflow-y:auto;padding:10px;
+ background:#f8f8fa;border-radius:10px;
+}
+.dark{background:#151a29;color:white}
+.dark .card,.dark nav{background:#242b40;color:white}
+.dark input,.dark textarea{background:#171d30;color:white;border-color:#444}
+.dark .message{background:#343e5c;color:white}
+.dark .mine{background:#28523c}
+.dark .entry{border-color:#444}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>MYDIARY</h2>
+<button id="logoutBtn" class="hidden">Sign out</button>
+</header>
+
+<div class="container">
+
+<!-- LOGIN -->
+<section id="loginScreen" class="card">
+<h1>Welcome to MYDIARY</h1>
+<p>Your story. Your space.</p>
+<p class="muted">Sign in to create your personal diary and connect with people.</p>
+<button id="loginBtn">Continue with Google</button>
+<p id="loginError" class="muted"></p>
+</section>
+
+<!-- APP -->
+<section id="appScreen" class="hidden">
+
+<div class="card row">
+<img id="myPhoto" class="avatar" alt="Profile">
+<div>
+<strong id="myName">Welcome</strong>
+<div class="muted" id="myUsername"></div>
+</div>
+</div>
+
+<nav>
+<button onclick="showPage('home')">Home</button>
+<button onclick="showPage('diary')">My Diary</button>
+<button onclick="showPage('discover')">Discover</button>
+<button onclick="showPage('requests')">Requests</button>
+<button onclick="showPage('friends')">Friends</button>
+<button onclick="showPage('profile')">Profile</button>
+<button onclick="toggleTheme()">Theme</button>
+</nav>
+
+<!-- HOME -->
+<div id="homePage" class="page">
+<div class="card">
+<h2>Your personal space</h2>
+<p>Write your thoughts, save your memories and connect with friends.</p>
+<p>Welcome to MYDIARY SOCIAL.</p>
+</div>
+</div>
+
+<!-- DIARY -->
+<div id="diaryPage" class="page hidden">
+<div class="card">
+<h2>My Diary</h2>
+<input id="entryTitle" placeholder="Entry title">
+<textarea id="entryBody" placeholder="Write your thoughts here..."></textarea>
+<button onclick="saveEntry()">Save Entry</button>
+<button onclick="cancelEdit()" style="background:#777">Cancel</button>
+<p id="diaryMessage" class="muted"></p>
+</div>
+<div class="card">
+<h3>My Entries</h3>
+<input id="diarySearch" placeholder="Search my entries..." oninput="filterEntries()">
+<div id="entriesList">Loading entries...</div>
+</div>
+</div>
+
+<!-- DISCOVER -->
+<div id="discoverPage" class="page hidden">
+<div class="card">
+<h2>Discover People</h2>
+<input id="peopleSearch" placeholder="Search username or name..." oninput="filterPeople()">
+<div id="peopleList">Loading people...</div>
+</div>
+</div>
+
+<!-- REQUESTS -->
+<div id="requestsPage" class="page hidden">
+<div class="card">
+<h2>Friend Requests</h2>
+<div id="requestsList">Loading requests...</div>
+</div>
+</div>
+
+<!-- FRIENDS -->
+<div id="friendsPage" class="page hidden">
+<div class="card">
+<h2>My Friends</h2>
+<div id="friendsList">Loading friends...</div>
+</div>
+</div>
+
+<!-- PROFILE -->
+<div id="profilePage" class="page hidden">
+<div class="card">
+<h2>My Profile</h2>
+<img id="profilePhoto" class="avatar" alt="Profile">
+<p id="profileGoogleName"></p>
+<label>Username</label>
+<input id="profileUsername" placeholder="Choose a username">
+<label>Bio</label>
+<textarea id="profileBio" placeholder="Tell people about yourself"></textarea>
+<button onclick="saveProfile()">Save Profile</button>
+<p id="profileMessage" class="muted"></p>
+</div>
+</div>
+
+<!-- CHAT -->
+<div id="chatPage" class="page hidden">
+<div class="card">
+<div class="row">
+<button onclick="showPage('friends')">Back</button>
+<h3 id="chatTitle">Private Chat</h3>
+</div>
+<div id="messages"></div>
+<textarea id="messageInput" placeholder="Write a message..."></textarea>
+<button onclick="sendMessage()">Send Message</button>
+</div>
+</div>
+
+</section>
+</div>
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+ getAuth,
+ GoogleAuthProvider,
+ signInWithPopup,
+ onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+import {
+ getFirestore,
+ doc,
+ getDoc,
+ setDoc,
+ addDoc,
+ updateDoc,
+ deleteDoc,
+ collection,
+ getDocs,
+ query,
+ where,
+ orderBy,
+ onSnapshot,
+ serverTimestamp,
+ limit
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+
+const firebaseConfig = {
+ apiKey: "AIzaSyB3_tRVeVo02jvQvIFht0UbT4Mggrv5LSo",
+ authDomain: "mydiary-project-f0f94.firebaseapp.com",
+ projectId: "mydiary-project-f0f94",
+ storageBucket: "mydiary-project-f0f94.firebasestorage.app",
+ messagingSenderId: "23142654856",
+ appId: "1:23142654856:web:cd322e860b20493301103d",
+ measurementId: "G-4C9JM1SL4K"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let myProfile = null;
+let allPeople = [];
+let allEntries = [];
+let editingEntry = null;
+let activeChat = null;
+let stopMessages = null;
+let stopRequests = [];
+let stopFriends = [];
+let requestData = [];
+let friendData = [];
+
+
+// LOGIN
+
+$("loginBtn").onclick = async () => {
+ try {
+  $("loginError").textContent = "Signing in...";
+  await signInWithPopup(auth,new GoogleAuthProvider());
+ } catch(error) {
+  $("loginError").textContent = error.message;
+ }
+};
+
+$("logoutBtn").onclick = async () => {
+ await signOut(auth);
+};
+
+
+// AUTHENTICATION
+
+onAuthStateChanged(auth,async user=>{
+ if(user){
+  currentUser = user;
+  $("loginScreen").classList.add("hidden");
+  $("appScreen").classList.remove("hidden");
+  $("logoutBtn").classList.remove("hidden");
+
+  await registerUser();
+  await loadProfile();
+  await loadEntries();
+
+  showPage("home");
+ } else {
+  currentUser = null;
+  $("loginScreen").classList.remove("hidden");
+  $("appScreen").classList.add("hidden");
+  $("logoutBtn").classList.add("hidden");
+  stopAllListeners();
+ }
+});
+
+
+// USER REGISTRATION
+
+async function registerUser(){
+ const ref = doc(db,"users",currentUser.uid);
+ const snap = await getDoc(ref);
+
+ if(!snap.exists()){
+  await setDoc(ref,{
+   uid:currentUser.uid,
+   displayName:currentUser.displayName || "MYDIARY User",
+   username:"user_"+currentUser.uid.slice(0,8),
+   photoURL:currentUser.photoURL || "",
+   bio:"",
+   createdAt:serverTimestamp()
+  });
+ } else {
+  await updateDoc(ref,{
+   displayName:currentUser.displayName || "MYDIARY User",
+   photoURL:currentUser.photoURL || ""
+  });
+ }
+}
+
+
+// PROFILE
+
+async function loadProfile(){
+ const snap = await getDoc(doc(db,"users",currentUser.uid));
+ myProfile = snap.data();
+
+ $("myName").textContent = myProfile.displayName;
+ $("myUsername").textContent = "@"+myProfile.username;
+ $("myPhoto").src = myProfile.photoURL || "";
+ $("profilePhoto").src = myProfile.photoURL || "";
+ $("profileGoogleName").textContent = myProfile.displayName;
+ $("profileUsername").value = myProfile.username || "";
+ $("profileBio").value = myProfile.bio || "";
+}
+
+window.saveProfile = async function(){
+ const username = $("profileUsername").value.trim().toLowerCase();
+ const bio = $("profileBio").value.trim();
+
+ if(!/^[a-z0-9_]{3,20}$/.test(username)){
+  $("profileMessage").textContent =
+   "Username must be 3–20 characters using letters, numbers or underscores.";
+  return;
+ }
+
+ await updateDoc(doc(db,"users",currentUser.uid),{
+  username,bio
+ });
+
+ $("profileMessage").textContent = "Profile saved!";
+ await loadProfile();
+};
+
+
+// PAGE NAVIGATION
+
+window.showPage = function(page){
+ document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+ $(page+"Page").classList.remove("hidden");
+
+ if(page==="discover") loadPeople();
+ if(page==="requests") loadRequests();
+ if(page==="friends") loadFriends();
+ if(page==="diary") loadEntries();
+};
+
+window.toggleTheme = function(){
+ document.body.classList.toggle("dark");
+ localStorage.setItem("mydiaryTheme",
+  document.body.classList.contains("dark") ? "dark":"light");
+};
+
+if(localStorage.getItem("mydiaryTheme")==="dark"){
+ document.body.classList.add("dark");
+}
+
+
+// DIARY
+
+async function loadEntries(){
+ const q = query(
+  collection(db,"users",currentUser.uid,"entries"),
+  orderBy("entryDate","desc")
+ );
+
+ const snap = await getDocs(q);
+ allEntries = snap.docs.map(d=>({id:d.id,...d.data()}));
+ renderEntries();
+}
+
+window.saveEntry = async function(){
+ const title = $("entryTitle").value.trim();
+ const body = $("entryBody").value.trim();
+
+ if(!title || !body){
+  $("diaryMessage").textContent = "Write a title and entry first.";
+  return;
+ }
+
+ const ref = collection(db,"users",currentUser.uid,"entries");
+
+ if(editingEntry){
+  await updateDoc(doc(db,"users",currentUser.uid,"entries",editingEntry),{
+   title,body,updatedAt:serverTimestamp()
+  });
+ } else {
+  await addDoc(ref,{
+   title,body,
+   entryDate:serverTimestamp(),
+   updatedAt:serverTimestamp()
+  });
+ }
+
+ editingEntry = null;
+ $("entryTitle").value = "";
+ $("entryBody").value = "";
+ $("diaryMessage").textContent = "Entry saved successfully!";
+ await loadEntries();
+};
+
+window.cancelEdit = function(){
+ editingEntry = null;
+ $("entryTitle").value = "";
+ $("entryBody").value = "";
+};
+
+function renderEntries(list=allEntries){
+ $("entriesList").innerHTML = "";
+
+ if(!list.length){
+  $("entriesList").textContent = "No diary entries yet.";
+  return;
+ }
+
+ list.forEach(entry=>{
+  const div=document.createElement("div");
+  div.className="entry";
+
+  const title=document.createElement("h3");
+  title.textContent=entry.title || "Untitled";
+
+  const body=document.createElement("p");
+  body.textContent=entry.body || "";
+
+  const edit=document.createElement("button");
+  edit.textContent="Edit";
+  edit.onclick=()=>{
+   editingEntry=entry.id;
+   $("entryTitle").value=entry.title || "";
+   $("entryBody").value=entry.body || "";
+   window.scrollTo(0,0);
+  };
+
+  const del=document.createElement("button");
+  del.textContent="Delete";
+  del.style.background="#d64b4b";
+  del.onclick=async()=>{
+   if(confirm("Delete this diary entry?")){
+    await deleteDoc(doc(db,"users",currentUser.uid,"entries",entry.id));
+    await loadEntries();
+   }
+  };
+
+  div.append(title,body,edit,del);
+  $("entriesList").appendChild(div);
+ });
+}
+
+window.filterEntries = function(){
+ const word=$("diarySearch").value.toLowerCase();
+ renderEntries(allEntries.filter(e=>
+  (e.title||"").toLowerCase().includes(word) ||
+  (e.body||"").toLowerCase().includes(word)
+ ));
+};
+
+
+// DISCOVER
+
+async function loadPeople(){
+ $("peopleList").textContent="Loading people...";
+
+ const snap=await getDocs(
+  query(collection(db,"users"),limit(100))
+ );
+
+ allPeople=snap.docs
+  .map(d=>({id:d.id,...d.data()}))
+  .filter(p=>p.uid!==currentUser.uid);
+
+ renderPeople();
+}
+
+window.filterPeople = function(){
+ renderPeople($("peopleSearch").value.toLowerCase());
+};
+
+function renderPeople(search=""){
+ $("peopleList").innerHTML="";
+
+ const results=allPeople.filter(p=>
+  (p.username||"").toLowerCase().includes(search) ||
+  (p.displayName||"").toLowerCase().includes(search)
+ );
+
+ if(!results.length){
+  $("peopleList").textContent="No other users found.";
+  return;
+ }
+
+ results.forEach(person=>{
+  const div=document.createElement("div");
+  div.className="entry";
+
+  const row=document.createElement("div");
+  row.className="row";
+
+  const img=document.createElement("img");
+  img.className="avatar";
+  img.src=person.photoURL || "";
+
+  const info=document.createElement("div");
+  const name=document.createElement("strong");
+  name.textContent=person.displayName || "User";
+  const username=document.createElement("p");
+  username.className="muted";
+  username.textContent="@"+(person.username || "unknown");
+
+  const add=document.createElement("button");
+  add.textContent="Add Friend";
+  add.onclick=()=>sendRequest(person.uid,add);
+
+  info.append(name,username);
+  row.append(img,info,add);
+  div.appendChild(row);
+  $("peopleList").appendChild(div);
+ });
+}
+
+
+// FRIEND REQUESTS
+
+async function sendRequest(receiverUid,button){
+ try{
+  const id=currentUser.uid+"_"+receiverUid;
+  const ref=doc(db,"friendRequests",id);
+  const existing=await getDoc(ref);
+
+  if(existing.exists()){
+   alert("You have already sent this request.");
+   return;
+  }
+
+  await setDoc(ref,{
+   senderUid:currentUser.uid,
+   receiverUid,
+   status:"pending",
+   createdAt:serverTimestamp()
+  });
+
+  button.textContent="Request Sent";
+  button.disabled=true;
+ }catch(error){
+  alert("Could not send request: "+error.message);
+ }
+}
+
+async function getMyRequests(){
+ const a=await getDocs(query(
+  collection(db,"friendRequests"),
+  where("receiverUid","==",currentUser.uid)
+ ));
+
+ const b=await getDocs(query(
+  collection(db,"friendRequests"),
+  where("senderUid","==",currentUser.uid)
+ ));
+
+ return [
+  ...a.docs.map(d=>({id:d.id,...d.data()})),
+  ...b.docs.map(d=>({id:d.id,...d.data()}))
+ ];
+}
+
+async function loadRequests(){
+ $("requestsList").textContent="Loading requests...";
+
+ const all=await getMyRequests();
+
+ const received=all.filter(r=>
+  r.receiverUid===currentUser.uid && r.status==="pending"
+ );
+
+ $("requestsList").innerHTML="";
+
+ if(!received.length){
+  $("requestsList").textContent="No new friend requests.";
+  return;
+ }
+
+ for(const request of received){
+  const snap=await getDoc(doc(db,"users",request.senderUid));
+  const person=snap.data() || {};
+
+  const div=document.createElement("div");
+  div.className="entry";
+
+  const text=document.createElement("p");
+  text.textContent=(person.displayName || "Someone")+
+   " (@"+(person.username || "unknown")+") sent you a friend request.";
+
+  const accept=document.createElement("button");
+  accept.textContent="Accept";
+  accept.onclick=async()=>{
+   await updateDoc(doc(db,"friendRequests",request.id),{
+    status:"accepted",
+    acceptedAt:serverTimestamp()
+   });
+   await loadRequests();
+  };
+
+  const reject=document.createElement("button");
+  reject.textContent="Decline";
+  reject.style.background="#777";
+  reject.onclick=async()=>{
+   await deleteDoc(doc(db,"friendRequests",request.id));
+   await loadRequests();
+  };
+
+  div.append(text,accept,reject);
+  $("requestsList").appendChild(div);
+ }
+}
+
+
+// FRIENDS
+
+async function loadFriends(){
+ $("friendsList").textContent="Loading friends...";
+
+ const all=await getMyRequests();
+
+ const accepted=all.filter(r=>r.status==="accepted");
+
+ const ids=[...new Set(accepted.map(r=>
+  r.senderUid===currentUser.uid ? r.receiverUid:r.senderUid
+ ))];
+
+ $("friendsList").innerHTML="";
+
+ if(!ids.length){
+  $("friendsList").textContent="You have no friends yet.";
+  return;
+ }
+
+ for(const uid of ids){
+  const snap=await getDoc(doc(db,"users",uid));
+  if(!snap.exists()) continue;
+
+  const person=snap.data();
+
+  const div=document.createElement("div");
+  div.className="entry";
+
+  const row=document.createElement("div");
+  row.className="row";
+
+  const img=document.createElement("img");
+  img.className="avatar";
+  img.src=person.photoURL || "";
+
+  const name=document.createElement("strong");
+  name.textContent=person.displayName || "Friend";
+
+  const chat=document.createElement("button");
+  chat.textContent="Chat";
+  chat.onclick=()=>startChat(uid,person.displayName);
+
+  row.append(img,name,chat);
+  div.appendChild(row);
+  $("friendsList").appendChild(div);
+ }
+}
+
+
+// CHAT
+
+async function startChat(friendUid,friendName){
+ const participants=[currentUser.uid,friendUid].sort();
+ const chatId=participants.join("_");
+
+ const ref=doc(db,"chats",chatId);
+ const snap=await getDoc(ref);
+
+ if(!snap.exists()){
+  await setDoc(ref,{
+   participants,
+   createdAt:serverTimestamp()
+  });
+ }
+
+ activeChat=chatId;
+ $("chatTitle").textContent="Chat with "+friendName;
+
+ showPage("chat");
+
+ if(stopMessages) stopMessages();
+
+ $("messages").innerHTML="Loading messages...";
+
+ const q=query(
+  collection(db,"chats",chatId,"messages"),
+  orderBy("createdAt","asc")
+ );
+
+ stopMessages=onSnapshot(q,snapshot=>{
+  $("messages").innerHTML="";
+
+  snapshot.forEach(message=>{
+   const data=message.data();
+   const div=document.createElement("div");
+
+   div.className="message"+
+    (data.senderUid===currentUser.uid ? " mine":"");
+
+   const text=document.createElement("div");
+   text.textContent=data.text;
+
+   div.appendChild(text);
+   $("messages").appendChild(div);
+  });
+
+  $("messages").scrollTop=$("messages").scrollHeight;
+ },error=>{
+  $("messages").textContent="Unable to load messages: "+error.message;
+ });
+}
+
+window.sendMessage=async function(){
+ const text=$("messageInput").value.trim();
+
+ if(!text || !activeChat) return;
+
+ if(text.length>5000){
+  alert("Message is too long.");
+  return;
+ }
+
+ await addDoc(
+  collection(db,"chats",activeChat,"messages"),
+  {
+   senderUid:currentUser.uid,
+   text,
+   createdAt:serverTimestamp()
+  }
+ );
+
+ $("messageInput").value="";
+};
+
+
+// CLEANUP
+
+function stopAllListeners(){
+ if(stopMessages){
+  stopMessages();
+  stopMessages=null;
+ }
+ stopRequests.forEach(fn=>fn());
+ stopFriends.forEach(fn=>fn());
+ stopRequests=[];
+ stopFriends=[];
+}
+
+</script>
+</body>
+  </html>
