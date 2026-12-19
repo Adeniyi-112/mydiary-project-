@@ -221,6 +221,7 @@ Sign in to create your personal diary and connect with people.
 <button onclick="showPage('chats')">Chats 💬</button>
 <button onclick="showPage('profile')">Profile</button>
 <button onclick="toggleTheme()">Theme</button>
+<button onclick="showPage('designs')">Design Studio</button>
 </nav>
 
 <!-- HOME -->
@@ -233,6 +234,7 @@ Sign in to create your personal diary and connect with people.
 </div>
 </div>
 
+<div id="designsPage" class="page hidden"><div class="card"><h2>MYDIARY Creative Studio</h2><p>Fresh social design ideas, pen-writing content and templates.</p><p id="contentUpdated" class="muted">Waiting for generated content...</p><button onclick="loadGeneratedContent()">Refresh content</button></div><div id="generatedContent"></div></div>
 <!-- DIARY -->
 
 <div id="diaryPage" class="page hidden">
@@ -593,6 +595,7 @@ window.showPage=function(page){
  if(page==="requests")loadRequests();
  if(page==="friends")loadFriends();
  if(page==="diary")loadEntries();
+ if(page==="designs")loadGeneratedContent();
  if(page==="chats")loadChatContacts();
 
  if(page!=="chat" && stopMessages){
@@ -617,6 +620,8 @@ if(localStorage.getItem("mydiaryTheme")==="dark"){
  document.body.classList.add("dark");
 }
 
+
+window.loadGeneratedContent=async function(){const box=document.getElementById('generatedContent');const updated=document.getElementById('contentUpdated');try{const r=await fetch('./content.json?x='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error();const d=await r.json();updated.textContent='Last generated: '+d.generatedAt+' • Every 10 minutes';box.innerHTML='';(d.items||[]).forEach(i=>{const c=document.createElement('div');c.className='card';const h=document.createElement('h3');h.textContent=i.title||'New idea';const t=document.createElement('p');t.textContent=(i.type||'Creative')+' — '+(i.description||'');const s=document.createElement('p');s.textContent=i.sampleText||'';const v=document.createElement('p');v.className='muted';v.textContent=(i.designDirection||'')+' '+(i.colors||'');c.append(h,t,s,v);box.append(c);});}catch(e){updated.textContent='Generator setup required';box.textContent='Add GEMINI_API_KEY to GitHub Actions secrets to activate automatic AI content.';}};
 
 /* DIARY */
 
