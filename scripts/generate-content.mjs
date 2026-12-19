@@ -1,0 +1,12 @@
+const apiKey = process.env.GEMINI_API_KEY;
+if (!apiKey) throw new Error("Missing GEMINI_API_KEY secret");
+const prompt = "Create fresh MYDIARY SOCIAL content. Return ONLY JSON with an items array. Create 6 concise original items: 2 Social Design concepts, 2 Pen Writing pieces, and 2 practical Templates. Each item must have type,title,description,sampleText,designDirection,colors. Make content useful for a Nigerian audience. Use natural English. Avoid copyrighted characters, logos and lyrics."; 
+const url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey);
+const res = await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{temperature:0.9,responseMimeType:"application/json"}})});
+if (!res.ok) throw new Error("Gemini API error " + res.status + ": " + await res.text());
+const data = await res.json();
+const raw = data.candidates?.[0]?.content?.parts?.map(p=>p.text || "").join("") || "";
+const parsed = JSON.parse(raw);
+if (!Array.isArray(parsed.items)) throw new Error("Invalid generated items");
+const fs = await import("node:fs/promises");
+await fs.writeFile("content.json",JSON.stringify({generatedAt:new Date().toISOString(),items:parsed.items.slice(0,6)},null,2)+"\n");
